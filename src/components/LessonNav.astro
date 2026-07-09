@@ -1,4 +1,6 @@
 ---
+import { t, type Lang } from "../i18n/ui";
+
 interface LessonRef {
   slug: string;
   data: { title: string; order: number; icon?: string };
@@ -8,17 +10,18 @@ interface Props {
   prev?: LessonRef;
   next?: LessonRef;
   currentSlug: string;
+  lang: Lang;
 }
 
-const { prev, next, currentSlug } = Astro.props;
+const { prev, next, currentSlug, lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
 <nav class="lesson-nav">
   {
     prev ? (
-      <a href={`${base}lessons/${prev.slug}`} class="nav-card">
-        <span class="nav-direction">← Предыдущий</span>
+      <a href={`${base}${lang}/lessons/${prev.slug}`} class="nav-card">
+        <span class="nav-direction">{t(lang, "nav.prev")}</span>
         <span class="nav-title">{prev.data.title}</span>
       </a>
     ) : (
@@ -28,14 +31,14 @@ const base = import.meta.env.BASE_URL;
 
   {
     next ? (
-      <a href={`${base}lessons/${next.slug}`} class="nav-card next">
-        <span class="nav-direction">Следующий →</span>
+      <a href={`${base}${lang}/lessons/${next.slug}`} class="nav-card next">
+        <span class="nav-direction">{t(lang, "nav.next")}</span>
         <span class="nav-title">{next.data.title}</span>
       </a>
     ) : (
-      <a href={base} class="nav-card next">
-        <span class="nav-direction">🎉 Финиш</span>
-        <span class="nav-title">На главную</span>
+      <a href={`${base}${lang}/`} class="nav-card next">
+        <span class="nav-direction">{t(lang, "nav.finish")}</span>
+        <span class="nav-title">{t(lang, "nav.home")}</span>
       </a>
     )
   }
@@ -47,6 +50,6 @@ const base = import.meta.env.BASE_URL;
     data-complete-btn
     data-slug={currentSlug}
   >
-    Отметить урок пройденным
+    {t(lang, "complete.btn")}
   </button>
 </div>

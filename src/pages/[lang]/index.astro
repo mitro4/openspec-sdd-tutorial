@@ -1,0 +1,91 @@
+---
+import Tutorial from "../../layouts/Tutorial.astro";
+import Sidebar from "../../components/Sidebar.astro";
+import { getCollection } from "astro:content";
+import { t, isLang, defaultLang, type Lang } from "../../i18n/ui";
+
+export async function getStaticPaths() {
+  return (["ru", "en"] as Lang[]).map((lang) => ({ params: { lang } }));
+}
+
+const { lang: rawLang } = Astro.params;
+const lang: Lang = rawLang && isLang(rawLang) ? rawLang : defaultLang;
+const collection = lang === "en" ? "lessons-en" : "lessons-ru";
+
+const lessons = (await getCollection(collection)).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const total = lessons.length;
+const base = import.meta.env.BASE_URL;
+---
+
+<Tutorial lang={lang}>
+  <div class="app">
+    <Sidebar lessons={lessons} lang={lang} />
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" data-menu-btn aria-label={t(lang, "menu.aria")}>☰</button>
+        <strong style="font-size:0.95rem">{t(lang, "site.title")}</strong>
+        <button class="theme-toggle" data-theme-toggle aria-label={t(lang, "theme.aria")}>
+          <span data-theme-icon>🌙</span>
+        </button>
+      </header>
+
+      <main class="landing">
+        <div class="landing-hero">
+          <div class="landing-badge">
+            <span>🧭</span> {t(lang, "landing.badge", { n: total })}
+          </div>
+          <h1 class="landing-title">
+            {t(lang, "landing.title.pre")} <span class="landing-grad">Spec-Driven Development</span>
+          </h1>
+          <p class="landing-sub" set:html={t(lang, "landing.subtitle")}></p>
+
+          <div class="landing-cta">
+            <a href={`${base}${lang}/lessons/01-intro`} class="btn btn-primary">
+              {t(lang, "landing.cta.start")}
+            </a>
+            <a
+              href="https://openspec.dev"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-outline">{t(lang, "landing.cta.site")}</a
+            >
+          </div>
+
+          <div class="landing-features">
+            <div class="feature">
+              <div class="feature-ico">📜</div>
+              <div class="feature-title">{t(lang, "feature.specs.title")}</div>
+              <div class="feature-desc">
+                {t(lang, "feature.specs.desc")}
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-ico">🔄</div>
+              <div class="feature-title">{t(lang, "feature.delta.title")}</div>
+              <div class="feature-desc">
+                {t(lang, "feature.delta.desc")}
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-ico">🛤️</div>
+              <div class="feature-title">{t(lang, "feature.workflow.title")}</div>
+              <div class="feature-desc">
+                {t(lang, "feature.workflow.desc")}
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-ico">🧪</div>
+              <div class="feature-title">{t(lang, "feature.sandbox.title")}</div>
+              <div class="feature-desc">
+                {t(lang, "feature.sandbox.desc")}
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</Tutorial>

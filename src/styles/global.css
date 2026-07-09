@@ -327,6 +327,8 @@ a:hover {
   background: var(--bg-sidebar);
   border-top: 1px solid var(--border-subtle);
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: space-between;
   align-items: center;
 }
@@ -339,6 +341,35 @@ a:hover {
   cursor: pointer;
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+.lang-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 0.2rem;
+}
+
+.lang-btn {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 99px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.lang-btn:hover {
+  color: var(--text);
+}
+
+.lang-btn.active {
+  background: var(--accent);
+  color: #fff;
 }
 
 /* ===== Content typography ===== */

@@ -1,4 +1,6 @@
 ---
+import { t, type Lang } from "../i18n/ui";
+
 interface QuizQuestion {
   question: string;
   options: string[];
@@ -8,16 +10,17 @@ interface QuizQuestion {
 
 interface Props {
   questions: QuizQuestion[];
+  lang: Lang;
 }
 
-const { questions } = Astro.props;
+const { questions, lang } = Astro.props;
 ---
 
 {
   questions.length > 0 && (
-    <div class="quiz">
+    <div class="quiz" data-lang={lang}>
       <div class="quiz-title">
-        <span aria-hidden="true">✅</span> Проверьте себя
+        <span aria-hidden="true">✅</span> {t(lang, "quiz.title")}
       </div>
 
       {questions.map((q, qi) => (
@@ -48,10 +51,19 @@ const { questions } = Astro.props;
 }
 
 <script>
+  const STR = {
+    ru: { correct: '✓ Верно.', wrong: '✗ Неверно.', score: (c: number, t: number) => `Результат: ${c} из ${t}`, perfect: (t: number) => `🎉 Отлично! Все ${t} верны!` },
+    en: { correct: '✓ Correct.', wrong: '✗ Wrong.', score: (c: number, t: number) => `Score: ${c} of ${t}`, perfect: (t: number) => `🎉 Great! All ${t} correct!` },
+  };
+
   function initQuizzes() {
     document.querySelectorAll<HTMLElement>('[data-quiz-item]').forEach((item) => {
       if (item.dataset.bound === '1') return;
       item.dataset.bound = '1';
+
+      const quiz = item.closest('.quiz') as HTMLElement | null;
+      const lang = (quiz?.dataset.lang as 'ru' | 'en') || 'ru';
+      const s = STR[lang];
 
       const options = item.querySelectorAll<HTMLButtonElement>('.quiz-opt');
       const explain = item.querySelector<HTMLElement>('[data-explain]');
@@ -77,8 +89,8 @@ const { questions } = Astro.props;
             explain.insertAdjacentHTML(
               'afterbegin',
               isCorrect
-                ? '<strong>✓ Верно.</strong> '
-                : '<strong>✗ Неверно.</strong> '
+                ? `<strong>${s.correct}</strong> `
+                : `<strong>${s.wrong}</strong> `
             );
           }
 
@@ -89,8 +101,10 @@ const { questions } = Astro.props;
   }
 
   function updateScore(currentItem: HTMLElement) {
-    const quiz = currentItem.closest('.quiz');
+    const quiz = currentItem.closest('.quiz') as HTMLElement | null;
     if (!quiz) return;
+    const lang = (quiz.dataset.lang as 'ru' | 'en') || 'ru';
+    const s = STR[lang];
     const items = quiz.querySelectorAll<HTMLElement>('[data-quiz-item]');
     const scoreEl = quiz.querySelector<HTMLElement>('[data-score]');
     if (!scoreEl) return;
@@ -110,9 +124,9 @@ const { questions } = Astro.props;
       scoreEl.textContent = '';
       return;
     }
-    scoreEl.textContent = `Результат: ${correct} из ${items.length}`;
+    scoreEl.textContent = s.score(correct, items.length);
     if (answered === items.length && correct === items.length) {
-      scoreEl.textContent = `🎉 Отлично! Все ${items.length} верны!`;
+      scoreEl.textContent = s.perfect(items.length);
       scoreEl.classList.add('perfect');
     }
   }

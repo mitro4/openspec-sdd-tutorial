@@ -1,4 +1,6 @@
 ---
+import { t, type Lang, localizedPath } from "../i18n/ui";
+
 interface LessonRef {
   slug: string;
   data: {
@@ -11,27 +13,29 @@ interface LessonRef {
 interface Props {
   lessons: LessonRef[];
   currentSlug?: string;
+  lang: Lang;
 }
 
-const { lessons, currentSlug } = Astro.props;
+const { lessons, currentSlug, lang } = Astro.props;
 const sorted = [...lessons].sort(
   (a, b) => a.data.order - b.data.order
 );
 const base = import.meta.env.BASE_URL;
+const homeUrl = `${base}${lang}/`;
 ---
 
 <aside class="sidebar" id="sidebar" data-sidebar>
   <div class="sidebar-header">
-    <a href={base} class="sidebar-brand">
+    <a href={homeUrl} class="sidebar-brand">
       <span class="brand-mark">OS</span>
-      <span>OpenSpec Туториал</span>
+      <span>{t(lang, "brand.short")}</span>
     </a>
-    <p class="sidebar-tagline">Spec-Driven Development на практике</p>
+    <p class="sidebar-tagline">{t(lang, "site.tagline")}</p>
   </div>
 
   <div class="progress-block">
     <div class="progress-label">
-      <span>Ваш прогресс</span>
+      <span>{t(lang, "progress.label")}</span>
       <span data-progress-text>0%</span>
     </div>
     <div class="progress-bar">
@@ -44,7 +48,7 @@ const base = import.meta.env.BASE_URL;
       sorted.map((lesson) => (
         <li>
           <a
-            href={`${base}lessons/${lesson.slug}`}
+            href={`${base}${lang}/lessons/${lesson.slug}`}
             class="lesson-link"
             data-lesson-link={lesson.slug}
             class:list={[{ active: lesson.slug === currentSlug }]}
@@ -60,9 +64,22 @@ const base = import.meta.env.BASE_URL;
   </ul>
 
   <div class="sidebar-footer">
+    <div class="lang-switch" data-lang-switch role="group" aria-label={t(lang, "lang.aria")}>
+      {
+        Object.entries({ ru: "Русский", en: "English" }).map(([code, label]) => (
+          <a
+            href={localizedPath(code as Lang, currentSlug ? `lessons/${currentSlug}/` : "")}
+            class:list={["lang-btn", { active: code === lang }]}
+            data-lang-code={code}
+          >
+            {label}
+          </a>
+        ))
+      }
+    </div>
     <span style="font-size:0.78rem;color:var(--text-subtle)">v1.0</span>
     <button class="theme-toggle-sidebar" data-theme-toggle>
-      <span data-theme-icon>🌙</span> <span data-theme-label>Тема</span>
+      <span data-theme-icon>🌙</span> <span data-theme-label>{t(lang, "theme.label")}</span>
     </button>
   </div>
 </aside>

@@ -1,21 +1,26 @@
 ---
 import "../styles/global.css";
+import { t, type Lang } from "../i18n/ui";
 
 interface Props {
   title?: string;
   description?: string;
+  lang?: Lang;
 }
 
-const { title, description } = Astro.props;
-const siteName = "OpenSpec Туториал";
-const fullTitle = title ? `${title} — ${siteName}` : `${siteName} — SDD на практике`;
+const { title, description, lang = "ru" } = Astro.props;
+const siteName = t(lang, "site.title");
+const fullTitle = title ? `${title} — ${siteName}` : `${siteName} — ${t(lang, "site.tagline")}`;
 const desc =
   description ??
-  "Интерактивный пошаговый курс по OpenSpec и Spec-Driven Development: спеки, изменения, delta-операции, рабочий процесс OPSX.";
+  t(
+    lang,
+    "landing.subtitle"
+  );
 ---
 
 <!doctype html>
-<html lang="ru">
+<html lang={lang} data-lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -29,6 +34,14 @@ const desc =
 
     <!-- Глобальные клиентские скрипты -->
     <script>
+      const DONE_LABEL: Record<string, string> = {
+        ru: "✓ Урок пройден",
+        en: "✓ Lesson completed",
+      };
+      function langOf() {
+        return document.documentElement.getAttribute("data-lang") || "ru";
+      }
+
       // ===== Прогресс обучения (localStorage) =====
       const STORAGE_KEY = "openspec-tutorial-progress";
 
@@ -72,7 +85,7 @@ const desc =
 
         const btn = document.querySelector<HTMLElement>("[data-complete-btn]");
         if (btn) {
-          btn.textContent = "✓ Урок пройден";
+          btn.textContent = DONE_LABEL[langOf()];
           btn.classList.add("completed");
         }
       }
@@ -83,7 +96,7 @@ const desc =
         btn.dataset.bound = "1";
         const slug = btn.dataset.slug!;
         if (getCompleted().has(slug)) {
-          btn.textContent = "✓ Урок пройден";
+          btn.textContent = DONE_LABEL[langOf()];
           btn.classList.add("completed");
         }
         btn.addEventListener("click", () => markComplete(slug));
@@ -161,6 +174,11 @@ const desc =
 
     <!-- Mermaid рендеринг на клиенте -->
     <script is:inline type="module">
+      function mermaidErrMsg() {
+        const l = document.documentElement.getAttribute("data-lang") || "ru";
+        return l === "en" ? "⚠️ Diagram render error" : "⚠️ Ошибка отрисовки диаграммы";
+      }
+
       async function renderMermaid() {
         const blocks = document.querySelectorAll<HTMLElement>(
           'pre code.language-mermaid'
@@ -196,7 +214,7 @@ const desc =
           try {
             await mermaid.run({ nodes: [container] });
           } catch {
-            container.textContent = "⚠️ Ошибка отрисовки диаграммы";
+            container.textContent = mermaidErrMsg();
           }
         });
       }

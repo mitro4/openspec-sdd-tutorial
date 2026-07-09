@@ -1,24 +1,27 @@
 ---
+import { t, type Lang } from "../i18n/ui";
+
 interface Props {
   mode: "spec" | "delta";
   starter: string;
+  lang: Lang;
 }
 
-const { mode, starter } = Astro.props;
-const modeLabel = mode === "delta" ? "Delta-спека" : "Спека";
+const { mode, starter, lang } = Astro.props;
+const modeLabel = mode === "delta" ? t(lang, "sandbox.badge.delta") : t(lang, "sandbox.badge.spec");
 ---
 
-<div class="sandbox" data-sandbox data-mode={mode}>
+<div class="sandbox" data-sandbox data-mode={mode} data-lang={lang}>
   <div class="sandbox-head">
-    <span class="sandbox-title">🧪 Песочница</span>
+    <span class="sandbox-title">{t(lang, "sandbox.title")}</span>
     <span class="sandbox-badge">{modeLabel}</span>
     <div class="sandbox-actions">
-      <button class="sandbox-btn" data-action="reset">↺ Сбросить</button>
-      <button class="sandbox-btn primary" data-action="check">Проверить</button>
+      <button class="sandbox-btn" data-action="reset">{t(lang, "sandbox.reset")}</button>
+      <button class="sandbox-btn primary" data-action="check">{t(lang, "sandbox.check")}</button>
     </div>
   </div>
   <div class="sandbox-body">
-    <label class="sr-only" for={`sb-${mode}`}>Редактор</label>
+    <label class="sr-only" for={`sb-${mode}`}>{t(lang, "sandbox.editor")}</label>
     <textarea
       id={`sb-${mode}`}
       class="sandbox-editor"
@@ -26,7 +29,7 @@ const modeLabel = mode === "delta" ? "Delta-спека" : "Спека";
       data-editor
     >{starter}</textarea>
     <div class="sandbox-results" data-results>
-      <p class="sandbox-empty">Нажмите «Проверить», чтобы увидеть результат.</p>
+      <p class="sandbox-empty">{t(lang, "sandbox.empty")}</p>
     </div>
   </div>
 </div>
@@ -46,212 +49,169 @@ const modeLabel = mode === "delta" ? "Delta-спека" : "Спека";
 </style>
 
 <script>
-  type CheckItem = {
-    kind: "pass" | "fail" | "info";
-    text: string;
+  type Lang = 'ru' | 'en';
+  type CheckItem = { kind: "pass" | "fail" | "info"; text: string; };
+
+  const M = {
+    ru: {
+      titleOk: "Есть заголовок файла (# Спецификация ...)",
+      titleFail: "Нет заголовка файла — добавьте строку вида «# Название Specification»",
+      purposeOk: "Есть секция назначения (## Purpose / Назначение)",
+      purposeFail: "Нет секции назначения — добавьте «## Purpose» или «## Назначение»",
+      reqSectionOk: "Есть секция требований (## Requirements / Требования)",
+      reqSectionFail: "Нет секции требований — добавьте «## Requirements» или «## Требования»",
+      reqCount: (n: number) => `Найдено требований: ${n}`,
+      reqFail: "Нет требований — добавьте «### Requirement: Название» (ровно 3 решётки)",
+      scenCount: (n: number) => `Найдено сценариев: ${n}`,
+      scenFail: "Нет сценариев — добавьте «#### Scenario: Название» под требованием (ровно 4 решётки)",
+      scenHash: "Сценарии должны быть с 4 решётками (####), а найдены с меньшим количеством — проверьте отступы решёток",
+      gwtOk: "Сценарии содержат GIVEN/WHEN/THEN",
+      gwtMissing: (p: string) => `В сценариях не хватает: ${p}`,
+      rfcOk: "Использованы ключевые слова RFC 2119 (SHALL/MUST/SHOULD/MAY)",
+      rfcInfo: "Совет: используйте ключевые слова SHALL/MUST/SHOULD/MAY для силы утверждений",
+      codeWarn: "Заметно упоминание кода (class/function/...) — спека должна описывать поведение, а не реализацию. Перенесите технические детали в design.md",
+      statusOk: "✅ Отлично! Структура корректна.",
+      statusFail: (n: number) => `⚠️ Нужно поправить: ${n}`,
+      deltaOps: (o: string) => `Найдены delta-операции: ${o}`,
+      deltaFail: "Нет delta-операций — добавьте «## ADDED Requirements», «## MODIFIED Requirements» или «## REMOVED Requirements»",
+      deltaReqCount: (n: number) => `Требований в дельте: ${n}`,
+      deltaReqFail: "Нет требований — добавьте «### Requirement: Название» под нужной операцией",
+      deltaScenCount: (n: number) => `Сценариев: ${n}`,
+      deltaScenFail: "Для ADDED/MODIFIED нужны сценарии — добавьте «#### Scenario:» под требованием",
+      deltaRemovedInfo: "Для REMOVED сценарии не нужны, но желательно указать причину и миграцию",
+      removedReasonOk: "Для REMOVED указана причина/миграция — отлично",
+      removedReasonFail: "Совет: для REMOVED укажите причину («Причина:») и как мигрировать",
+      deltaStatusOk: "✅ Delta-спека корректна!",
+      gwtMissingDelta: (p: string) => `Не хватает: ${p}`,
+      emptyMsg: "Нажмите «Проверить», чтобы увидеть результат.",
+    },
+    en: {
+      titleOk: "Has a file title (# Specification ...)",
+      titleFail: "No file title — add a line like “# Login Specification”",
+      purposeOk: "Has a Purpose section (## Purpose)",
+      purposeFail: "No Purpose section — add “## Purpose”",
+      reqSectionOk: "Has a Requirements section (## Requirements)",
+      reqSectionFail: "No Requirements section — add “## Requirements”",
+      reqCount: (n: number) => `Requirements found: ${n}`,
+      reqFail: "No requirements — add “### Requirement: Name” (exactly 3 hashes)",
+      scenCount: (n: number) => `Scenarios found: ${n}`,
+      scenFail: "No scenarios — add “#### Scenario: Name” under a requirement (exactly 4 hashes)",
+      scenHash: "Scenarios must use 4 hashes (####); some were found with fewer — check the hash levels",
+      gwtOk: "Scenarios contain GIVEN/WHEN/THEN",
+      gwtMissing: (p: string) => `Missing in scenarios: ${p}`,
+      rfcOk: "RFC 2119 keywords used (SHALL/MUST/SHOULD/MAY)",
+      rfcInfo: "Tip: use keywords SHALL/MUST/SHOULD/MAY to express requirement strength",
+      codeWarn: "Code is mentioned (class/function/...) — a spec should describe behavior, not implementation. Move technical details to design.md",
+      statusOk: "✅ Great! Structure is correct.",
+      statusFail: (n: number) => `⚠️ To fix: ${n}`,
+      deltaOps: (o: string) => `Delta operations found: ${o}`,
+      deltaFail: "No delta operations — add “## ADDED Requirements”, “## MODIFIED Requirements” or “## REMOVED Requirements”",
+      deltaReqCount: (n: number) => `Requirements in delta: ${n}`,
+      deltaReqFail: "No requirements — add “### Requirement: Name” under the operation",
+      deltaScenCount: (n: number) => `Scenarios: ${n}`,
+      deltaScenFail: "ADDED/MODIFIED need scenarios — add “#### Scenario:” under the requirement",
+      deltaRemovedInfo: "REMOVED doesn’t need scenarios, but stating a reason and migration is good practice",
+      removedReasonOk: "REMOVED has a reason/migration — great",
+      removedReasonFail: "Tip: for REMOVED state the reason (“Reason:”) and how to migrate",
+      deltaStatusOk: "✅ Delta spec is correct!",
+      gwtMissingDelta: (p: string) => `Missing: ${p}`,
+      emptyMsg: "Click “Check” to see the result.",
+    },
   };
 
-  function checkSpec(content: string): { status: string; items: CheckItem[] } {
+  function checkSpec(content: string, L: typeof M.ru): { status: string; items: CheckItem[] } {
     const items: CheckItem[] = [];
-    const text = content;
+    const hasTitle = /^#\s+\S/m.test(content);
+    items.push({ kind: hasTitle ? "pass" : "fail", text: hasTitle ? L.titleOk : L.titleFail });
 
-    // Заголовок файла (# ...)
-    const hasTitle = /^#\s+\S/m.test(text);
-    items.push({
-      kind: hasTitle ? "pass" : "fail",
-      text: hasTitle
-        ? "Есть заголовок файла (# Спецификация ...)"
-        : "Нет заголовка файла — добавьте строку вида «# Название Specification»",
-    });
+    const hasPurpose = /^##\s+(Purpose|Назначение)/m.test(content);
+    items.push({ kind: hasPurpose ? "pass" : "fail", text: hasPurpose ? L.purposeOk : L.purposeFail });
 
-    // Секция Purpose / Назначение
-    const hasPurpose = /^##\s+(Purpose|Назначение)/m.test(text);
-    items.push({
-      kind: hasPurpose ? "pass" : "fail",
-      text: hasPurpose
-        ? "Есть секция назначения (## Purpose / Назначение)"
-        : "Нет секции назначения — добавьте «## Purpose» или «## Назначение»",
-    });
+    const hasReqsSection = /^##\s+(Requirements|Требования)/m.test(content);
+    items.push({ kind: hasReqsSection ? "pass" : "fail", text: hasReqsSection ? L.reqSectionOk : L.reqSectionFail });
 
-    // Секция Requirements / Требования
-    const hasReqsSection = /^##\s+(Requirements|Требования)/m.test(text);
-    items.push({
-      kind: hasReqsSection ? "pass" : "fail",
-      text: hasReqsSection
-        ? "Есть секция требований (## Requirements / Требования)"
-        : "Нет секции требований — добавьте «## Requirements» или «## Требования»",
-    });
+    const reqCount = [...content.matchAll(/^###\s+(Requirement|Требование):\s*.+/gm)].length;
+    items.push({ kind: reqCount > 0 ? "pass" : "fail", text: reqCount > 0 ? L.reqCount(reqCount) : L.reqFail });
 
-    // Требования (### Requirement:)
-    const reqMatches = [...text.matchAll(/^###\s+(Requirement|Требование):\s*.+/gm)];
-    const reqCount = reqMatches.length;
-    items.push({
-      kind: reqCount > 0 ? "pass" : "fail",
-      text:
-        reqCount > 0
-          ? `Найдено требований: ${reqCount}`
-          : "Нет требований — добавьте «### Requirement: Название» (ровно 3 решётки)",
-    });
+    const scenCount = [...content.matchAll(/^####\s+(Scenario|Сценарий):\s*.+/gm)].length;
+    items.push({ kind: scenCount > 0 ? "pass" : "fail", text: scenCount > 0 ? L.scenCount(scenCount) : L.scenFail });
 
-    // Сценарии (#### Scenario:)
-    const scenMatches = [...text.matchAll(/^####\s+(Scenario|Сценарий):\s*.+/gm)];
-    const scenCount = scenMatches.length;
-    items.push({
-      kind: scenCount > 0 ? "pass" : "fail",
-      text:
-        scenCount > 0
-          ? `Найдено сценариев: ${scenCount}`
-          : "Нет сценариев — добавьте «#### Scenario: Название» под требованием (ровно 4 решётки)",
-    });
-
-    // Проверка решёток: ищем сценарии с неправильным уровнем
-    const wrongScen = [...text.matchAll(/^#{1,3}\s+(Scenario|Сценарий):/gm)];
+    const wrongScen = [...content.matchAll(/^#{1,3}\s+(Scenario|Сценарий):/gm)];
     if (wrongScen.length > 0 && scenCount === 0) {
-      items.push({
-        kind: "fail",
-        text: "Сценарии должны быть с 4 решётками (####), а найдены с меньшим количеством — проверьте отступы решёток",
-      });
+      items.push({ kind: "fail", text: L.scenHash });
     }
 
-    // GIVEN/WHEN/THEN
-    const given = /\b(GIVEN|ДАНО)\b/i.test(text);
-    const when = /\b(WHEN|КОГДА)\b/i.test(text);
-    const then = /\b(THEN|ТОГДА)\b/i.test(text);
+    const given = /\b(GIVEN|ДАНО)\b/i.test(content);
+    const when = /\b(WHEN|КОГДА)\b/i.test(content);
+    const then = /\b(THEN|ТОГДА)\b/i.test(content);
     if (scenCount > 0) {
-      const gwtParts: string[] = [];
-      if (!given) gwtParts.push("GIVEN/ДАНО");
-      if (!when) gwtParts.push("WHEN/КОГДА");
-      if (!then) gwtParts.push("THEN/ТОГДА");
-      items.push({
-        kind: gwtParts.length === 0 ? "pass" : "fail",
-        text:
-          gwtParts.length === 0
-            ? "Сценарии содержат GIVEN/WHEN/THEN"
-            : `В сценариях не хватает: ${gwtParts.join(", ")}`,
-      });
+      const miss: string[] = [];
+      if (!given) miss.push("GIVEN");
+      if (!when) miss.push("WHEN");
+      if (!then) miss.push("THEN");
+      items.push({ kind: miss.length === 0 ? "pass" : "fail", text: miss.length === 0 ? L.gwtOk : L.gwtMissing(miss.join(", ")) });
     }
 
-    // RFC 2119
-    const rfc = /\b(SHALL|MUST|SHOULD|MAY)\b/.test(text);
-    items.push({
-      kind: rfc ? "pass" : "info",
-      text: rfc
-        ? "Использованы ключевые слова RFC 2119 (SHALL/MUST/SHOULD/MAY)"
-        : "Совет: используйте ключевые слова SHALL/MUST/SHOULD/MAY для силы утверждений",
-    });
+    const rfc = /\b(SHALL|MUST|SHOULD|MAY)\b/.test(content);
+    items.push({ kind: rfc ? "pass" : "info", text: rfc ? L.rfcOk : L.rfcInfo });
 
-    // Упоминание кода (предупреждение)
-    const codeish = /\b(class|function|const|import|\.py|\.js|=>)\b/.test(text);
-    if (codeish) {
-      items.push({
-        kind: "info",
-        text: "Заметно упоминание кода (class/function/...) — спека должна описывать поведение, а не реализацию. Перенесите технические детали в design.md",
-      });
-    }
+    const codeish = /\b(class|function|const|import|\.py|\.js|=>)\b/.test(content);
+    if (codeish) items.push({ kind: "info", text: L.codeWarn });
 
     const fails = items.filter((i) => i.kind === "fail").length;
-    const status =
-      fails === 0
-        ? "✅ Отлично! Структура корректна."
-        : `⚠️ Нужно поправить: ${fails}`;
-    return { status, items };
+    return { status: fails === 0 ? L.statusOk : L.statusFail(fails), items };
   }
 
-  function checkDelta(content: string): { status: string; items: CheckItem[] } {
+  function checkDelta(content: string, L: typeof M.ru): { status: string; items: CheckItem[] } {
     const items: CheckItem[] = [];
-    const text = content;
-
-    // Операции delta
-    const added = /^##\s+ADDED\s+Requirements/m.test(text);
-    const modified = /^##\s+MODIFIED\s+Requirements/m.test(text);
-    const removed = /^##\s+REMOVED\s+Requirements/m.test(text);
+    const added = /^##\s+ADDED\s+Requirements/m.test(content);
+    const modified = /^##\s+MODIFIED\s+Requirements/m.test(content);
+    const removed = /^##\s+REMOVED\s+Requirements/m.test(content);
     const ops: string[] = [];
     if (added) ops.push("ADDED");
     if (modified) ops.push("MODIFIED");
     if (removed) ops.push("REMOVED");
 
-    items.push({
-      kind: ops.length > 0 ? "pass" : "fail",
-      text:
-        ops.length > 0
-          ? `Найдены delta-операции: ${ops.join(", ")}`
-          : "Нет delta-операций — добавьте «## ADDED Requirements», «## MODIFIED Requirements» или «## REMOVED Requirements»",
-    });
+    items.push({ kind: ops.length > 0 ? "pass" : "fail", text: ops.length > 0 ? L.deltaOps(ops.join(", ")) : L.deltaFail });
 
-    // Требования
-    const reqCount = [...text.matchAll(/^###\s+(Requirement|Требование):\s*.+/gm)].length;
-    items.push({
-      kind: reqCount > 0 ? "pass" : "fail",
-      text:
-        reqCount > 0
-          ? `Требований в дельте: ${reqCount}`
-          : "Нет требований — добавьте «### Requirement: Название» под нужной операцией",
-    });
+    const reqCount = [...content.matchAll(/^###\s+(Requirement|Требование):\s*.+/gm)].length;
+    items.push({ kind: reqCount > 0 ? "pass" : "fail", text: reqCount > 0 ? L.deltaReqCount(reqCount) : L.deltaReqFail });
 
-    // Сценарии (для ADDED/MODIFIED они нужны)
-    const scenCount = [...text.matchAll(/^####\s+(Scenario|Сценарий):\s*.+/gm)].length;
+    const scenCount = [...content.matchAll(/^####\s+(Scenario|Сценарий):\s*.+/gm)].length;
     const needsScenarios = added || modified;
     if (needsScenarios) {
-      items.push({
-        kind: scenCount > 0 ? "pass" : "fail",
-        text:
-          scenCount > 0
-            ? `Сценариев: ${scenCount}`
-            : "Для ADDED/MODIFIED нужны сценарии — добавьте «#### Scenario:» под требованием",
-      });
+      items.push({ kind: scenCount > 0 ? "pass" : "fail", text: scenCount > 0 ? L.deltaScenCount(scenCount) : L.deltaScenFail });
     } else {
-      items.push({
-        kind: "info",
-        text: "Для REMOVED сценарии не нужны, но желательно указать причину и миграцию",
-      });
+      items.push({ kind: "info", text: L.deltaRemovedInfo });
     }
 
-    // GIVEN/WHEN/THEN если есть сценарии
     if (scenCount > 0) {
-      const given = /\b(GIVEN|ДАНО)\b/i.test(text);
-      const when = /\b(WHEN|КОГДА)\b/i.test(text);
-      const then = /\b(THEN|ТОГДА)\b/i.test(text);
-      const missing: string[] = [];
-      if (!given) missing.push("GIVEN/ДАНО");
-      if (!when) missing.push("WHEN/КОГДА");
-      if (!then) missing.push("THEN/ТОГДА");
-      items.push({
-        kind: missing.length === 0 ? "pass" : "fail",
-        text:
-          missing.length === 0
-            ? "Сценарии содержат GIVEN/WHEN/THEN"
-            : `Не хватает: ${missing.join(", ")}`,
-      });
+      const given = /\b(GIVEN|ДАНО)\b/i.test(content);
+      const when = /\b(WHEN|КОГДА)\b/i.test(content);
+      const then = /\b(THEN|ТОГДА)\b/i.test(content);
+      const miss: string[] = [];
+      if (!given) miss.push("GIVEN");
+      if (!when) miss.push("WHEN");
+      if (!then) miss.push("THEN");
+      items.push({ kind: miss.length === 0 ? "pass" : "fail", text: miss.length === 0 ? L.gwtOk : L.gwtMissingDelta(miss.join(", ")) });
     }
 
-    // REMOVED с причиной
     if (removed) {
-      const hasReason = /(Причина|Reason|Миграция|Migration):/i.test(text);
-      items.push({
-        kind: hasReason ? "pass" : "info",
-        text: hasReason
-          ? "Для REMOVED указана причина/миграция — отлично"
-          : "Совет: для REMOVED укажите причину («Причина:») и как мигрировать",
-      });
+      const hasReason = /(Причина|Reason|Миграция|Migration):/i.test(content);
+      items.push({ kind: hasReason ? "pass" : "info", text: hasReason ? L.removedReasonOk : L.removedReasonFail });
     }
 
     const fails = items.filter((i) => i.kind === "fail").length;
-    const status =
-      fails === 0
-        ? "✅ Delta-спека корректна!"
-        : `⚠️ Нужно поправить: ${fails}`;
-    return { status, items };
+    return { status: fails === 0 ? L.deltaStatusOk : L.statusFail(fails), items };
   }
 
   function render(container: HTMLElement, status: string, items: CheckItem[]) {
     const ok = !status.includes("⚠️");
     container.innerHTML = "";
-
     const statusEl = document.createElement("div");
     statusEl.className = "sandbox-status " + (ok ? "ok" : "warn");
     statusEl.textContent = status;
     container.appendChild(statusEl);
-
     const ul = document.createElement("ul");
     ul.className = "check-list";
     items.forEach((it) => {
@@ -273,27 +233,21 @@ const modeLabel = mode === "delta" ? "Delta-спека" : "Спека";
     document.querySelectorAll<HTMLElement>("[data-sandbox]").forEach((sb) => {
       if (sb.dataset.bound === "1") return;
       sb.dataset.bound = "1";
-
       const mode = sb.dataset.mode as "spec" | "delta";
+      const lang = (sb.dataset.lang as Lang) || "ru";
+      const L = M[lang];
       const editor = sb.querySelector<HTMLTextAreaElement>("[data-editor]")!;
       const results = sb.querySelector<HTMLElement>("[data-results]")!;
       const starter = editor.value;
 
-      sb.querySelector<HTMLButtonElement>('[data-action="check"]')?.addEventListener(
-        "click",
-        () => {
-          const res = mode === "delta" ? checkDelta(editor.value) : checkSpec(editor.value);
-          render(results, res.status, res.items);
-        }
-      );
-
-      sb.querySelector<HTMLButtonElement>('[data-action="reset"]')?.addEventListener(
-        "click",
-        () => {
-          editor.value = starter;
-          results.innerHTML = '<p class="sandbox-empty">Нажмите «Проверить», чтобы увидеть результат.</p>';
-        }
-      );
+      sb.querySelector<HTMLButtonElement>('[data-action="check"]')?.addEventListener("click", () => {
+        const res = mode === "delta" ? checkDelta(editor.value, L) : checkSpec(editor.value, L);
+        render(results, res.status, res.items);
+      });
+      sb.querySelector<HTMLButtonElement>('[data-action="reset"]')?.addEventListener("click", () => {
+        editor.value = starter;
+        results.innerHTML = `<p class="sandbox-empty">${L.emptyMsg}</p>`;
+      });
     });
   }
 
