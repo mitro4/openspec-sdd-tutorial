@@ -17,11 +17,12 @@ const { lessons, currentSlug } = Astro.props;
 const sorted = [...lessons].sort(
   (a, b) => a.data.order - b.data.order
 );
+const base = import.meta.env.BASE_URL;
 ---
 
 <aside class="sidebar" id="sidebar" data-sidebar>
   <div class="sidebar-header">
-    <a href="/" class="sidebar-brand">
+    <a href={base} class="sidebar-brand">
       <span class="brand-mark">OS</span>
       <span>OpenSpec Туториал</span>
     </a>
@@ -43,7 +44,7 @@ const sorted = [...lessons].sort(
       sorted.map((lesson) => (
         <li>
           <a
-            href={`/lessons/${lesson.slug}`}
+            href={`${base}lessons/${lesson.slug}`}
             class="lesson-link"
             data-lesson-link={lesson.slug}
             class:list={[{ active: lesson.slug === currentSlug }]}

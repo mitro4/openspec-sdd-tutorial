@@ -72,6 +72,33 @@ OpenSpec — open-source фреймворк для Spec-Driven Development от 
 > Примечание: OpenSpec — это **не** OpenCode (отдельный ИИ-агент). OpenSpec
 > работает **с** любым ИИ-ассистентом, включая OpenCode.
 
+## Публикация на GitHub Pages (бесплатное демо)
+
+Проект уже настроен для деплоя через GitHub Actions (воркфлоу в
+`.github/workflows/deploy.yml`). Демо будет доступно бесплатно по адресу
+`https://USERNAME.github.io/openspec-tutorial/`.
+
+### Шаги первого деплоя
+
+1. Создайте репозиторий на GitHub (например, `openspec-tutorial`) и запушьте
+   ветку `develop`:
+   ```bash
+   git remote add origin git@github.com:USERNAME/openspec-tutorial.git
+   git push -u origin develop
+   ```
+2. На GitHub откройте **Settings → Pages** и в разделе **Build and deployment →
+   Source** выберите **GitHub Actions**.
+3. Воркфлоу запустится автоматически при пуше в `develop`/`main`. Готовый сайт
+   появится по ссылке из вклада **Actions**.
+
+### Как работает base-путь
+
+Для project-pages сайт лежит на поддомене (`/openspec-tutorial/`), поэтому
+`astro.config.mjs` берёт `SITE_URL` и `BASE_URL` из переменных окружения.
+Воркфлоу сам вычисляет их из имени репозитория (учитывает и user-pages
+`USERNAME.github.io`, и project-pages). Локально (`npm run dev`) используется
+корень `/`.
+
 ---
 
 Сделано на [Astro](https://astro.build).
