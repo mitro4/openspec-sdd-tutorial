@@ -1,0 +1,71 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import Tutorial from "../../layouts/Tutorial.astro";
+import Sidebar from "../../components/Sidebar.astro";
+import LessonNav from "../../components/LessonNav.astro";
+import Quiz from "../../components/Quiz.astro";
+import SpecSandbox from "../../components/SpecSandbox.astro";
+
+export async function getStaticPaths() {
+  const lessons = await getCollection("lessons");
+  return lessons.map((lesson) => ({
+    params: { slug: lesson.slug },
+    props: { lesson, all: lessons },
+  }));
+}
+
+interface Props {
+  lesson: CollectionEntry<"lessons">;
+  all: CollectionEntry<"lessons">[];
+}
+
+const { lesson, all } = Astro.props;
+const { Content } = await lesson.render();
+const sorted = [...all].sort((a, b) => a.data.order - b.data.order);
+const idx = sorted.findIndex((l) => l.slug === lesson.slug);
+const prev = idx > 0 ? sorted[idx - 1] : undefined;
+const next = idx < sorted.length - 1 ? sorted[idx + 1] : undefined;
+---
+
+<Tutorial title={lesson.data.title} description={lesson.data.description}>
+  <div class="app">
+    <Sidebar lessons={sorted} currentSlug={lesson.slug} />
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" data-menu-btn aria-label="Меню">☰</button>
+        <strong style="font-size:0.95rem">Урок {lesson.data.order}</strong>
+        <button class="theme-toggle" data-theme-toggle aria-label="Тема">
+          <span data-theme-icon>🌙</span>
+        </button>
+      </header>
+
+      <div class="content-wrap">
+        <div class="lesson-header">
+          <div class="lesson-eyebrow">
+            <span>{lesson.data.icon ?? "📘"}</span>
+            <span>Урок {lesson.data.order} из {sorted.length}</span>
+            {lesson.data.duration && <span>· ⏱ {lesson.data.duration}</span>}
+          </div>
+          <h1 class="lesson-title">{lesson.data.title}</h1>
+          <p class="lesson-meta">{lesson.data.description}</p>
+        </div>
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        {lesson.data.sandbox && (
+          <SpecSandbox
+            mode={lesson.data.sandbox.mode}
+            starter={lesson.data.sandbox.starter}
+          />
+        )}
+
+        {lesson.data.quiz && <Quiz questions={lesson.data.quiz} />}
+
+        <LessonNav prev={prev} next={next} currentSlug={lesson.slug} />
+      </div>
+    </div>
+  </div>
+</Tutorial>

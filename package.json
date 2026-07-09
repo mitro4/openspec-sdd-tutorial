@@ -1,0 +1,20 @@
+{
+  "name": "openspec-tutorial",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Интерактивный пошаговый веб-туториал по OpenSpec и Spec-Driven Development",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "^4.16.18"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.7.3"
+  }
+}

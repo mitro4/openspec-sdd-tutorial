@@ -1,0 +1,69 @@
+---
+interface LessonRef {
+  slug: string;
+  data: {
+    title: string;
+    order: number;
+    icon?: string;
+  };
+}
+
+interface Props {
+  lessons: LessonRef[];
+  currentSlug?: string;
+}
+
+const { lessons, currentSlug } = Astro.props;
+const sorted = [...lessons].sort(
+  (a, b) => a.data.order - b.data.order
+);
+---
+
+<aside class="sidebar" id="sidebar" data-sidebar>
+  <div class="sidebar-header">
+    <a href="/" class="sidebar-brand">
+      <span class="brand-mark">OS</span>
+      <span>OpenSpec Туториал</span>
+    </a>
+    <p class="sidebar-tagline">Spec-Driven Development на практике</p>
+  </div>
+
+  <div class="progress-block">
+    <div class="progress-label">
+      <span>Ваш прогресс</span>
+      <span data-progress-text>0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" data-progress-fill></div>
+    </div>
+  </div>
+
+  <ul class="lesson-list">
+    {
+      sorted.map((lesson) => (
+        <li>
+          <a
+            href={`/lessons/${lesson.slug}`}
+            class="lesson-link"
+            data-lesson-link={lesson.slug}
+            class:list={[{ active: lesson.slug === currentSlug }]}
+          >
+            <span class="lesson-icon">{lesson.data.icon ?? "📘"}</span>
+            <span class="lesson-num">{lesson.data.order}</span>
+            <span class="lesson-title-text">{lesson.data.title}</span>
+            <span class="lesson-check" aria-hidden="true">✓</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="sidebar-footer">
+    <span style="font-size:0.78rem;color:var(--text-subtle)">v1.0</span>
+    <button class="theme-toggle-sidebar" data-theme-toggle>
+      <span data-theme-icon>🌙</span> <span data-theme-label>Тема</span>
+    </button>
+  </div>
+</aside>
+
+<div class="backdrop" data-backdrop></div>

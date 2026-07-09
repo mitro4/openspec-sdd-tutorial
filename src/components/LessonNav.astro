@@ -1,0 +1,51 @@
+---
+interface LessonRef {
+  slug: string;
+  data: { title: string; order: number; icon?: string };
+}
+
+interface Props {
+  prev?: LessonRef;
+  next?: LessonRef;
+  currentSlug: string;
+}
+
+const { prev, next, currentSlug } = Astro.props;
+---
+
+<nav class="lesson-nav">
+  {
+    prev ? (
+      <a href={`/lessons/${prev.slug}`} class="nav-card">
+        <span class="nav-direction">← Предыдущий</span>
+        <span class="nav-title">{prev.data.title}</span>
+      </a>
+    ) : (
+      <span class="nav-card" style="visibility:hidden" />
+    )
+  }
+
+  {
+    next ? (
+      <a href={`/lessons/${next.slug}`} class="nav-card next">
+        <span class="nav-direction">Следующий →</span>
+        <span class="nav-title">{next.data.title}</span>
+      </a>
+    ) : (
+      <a href="/" class="nav-card next">
+        <span class="nav-direction">🎉 Финиш</span>
+        <span class="nav-title">На главную</span>
+      </a>
+    )
+  }
+</nav>
+
+<div class="complete-row">
+  <button
+    class="btn btn-complete"
+    data-complete-btn
+    data-slug={currentSlug}
+  >
+    Отметить урок пройденным
+  </button>
+</div>

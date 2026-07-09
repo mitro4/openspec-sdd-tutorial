@@ -1,0 +1,122 @@
+---
+interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface Props {
+  questions: QuizQuestion[];
+}
+
+const { questions } = Astro.props;
+---
+
+{
+  questions.length > 0 && (
+    <div class="quiz">
+      <div class="quiz-title">
+        <span aria-hidden="true">✅</span> Проверьте себя
+      </div>
+
+      {questions.map((q, qi) => (
+        <div class="quiz-item" data-quiz-item={qi}>
+          <p class="quiz-q">
+            <strong>{qi + 1}.</strong> {q.question}
+          </p>
+          <div class="quiz-options" role="radiogroup">
+            {q.options.map((opt, oi) => (
+              <button
+                class="quiz-opt"
+                data-correct={oi === q.correctIndex ? "true" : "false"}
+              >
+                <span class="quiz-marker">{String.fromCharCode(65 + oi)}</span>
+                <span>{opt}</span>
+              </button>
+            ))}
+          </div>
+          <div class="quiz-explain" data-explain>
+            {q.explanation}
+          </div>
+        </div>
+      ))}
+
+      <div class="quiz-score" data-score />
+    </div>
+  )
+}
+
+<script>
+  function initQuizzes() {
+    document.querySelectorAll<HTMLElement>('[data-quiz-item]').forEach((item) => {
+      if (item.dataset.bound === '1') return;
+      item.dataset.bound = '1';
+
+      const options = item.querySelectorAll<HTMLButtonElement>('.quiz-opt');
+      const explain = item.querySelector<HTMLElement>('[data-explain]');
+      let answered = false;
+
+      options.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          const isCorrect = opt.dataset.correct === 'true';
+
+          options.forEach((o) => {
+            o.disabled = true;
+            if (o.dataset.correct === 'true') o.classList.add('correct');
+          });
+
+          if (!isCorrect) {
+            opt.classList.add('wrong');
+          }
+
+          if (explain) {
+            explain.classList.add('show', isCorrect ? 'ok' : 'no');
+            explain.insertAdjacentHTML(
+              'afterbegin',
+              isCorrect
+                ? '<strong>✓ Верно.</strong> '
+                : '<strong>✗ Неверно.</strong> '
+            );
+          }
+
+          updateScore(item);
+        });
+      });
+    });
+  }
+
+  function updateScore(currentItem: HTMLElement) {
+    const quiz = currentItem.closest('.quiz');
+    if (!quiz) return;
+    const items = quiz.querySelectorAll<HTMLElement>('[data-quiz-item]');
+    const scoreEl = quiz.querySelector<HTMLElement>('[data-score]');
+    if (!scoreEl) return;
+
+    let answered = 0;
+    let correct = 0;
+    items.forEach((it) => {
+      const correctOpt = it.querySelector<HTMLElement>('.quiz-opt.correct');
+      const wrongOpt = it.querySelector<HTMLElement>('.quiz-opt.wrong');
+      if (correctOpt || wrongOpt) {
+        answered++;
+        if (correctOpt && !wrongOpt) correct++;
+      }
+    });
+
+    if (answered === 0) {
+      scoreEl.textContent = '';
+      return;
+    }
+    scoreEl.textContent = `Результат: ${correct} из ${items.length}`;
+    if (answered === items.length && correct === items.length) {
+      scoreEl.textContent = `🎉 Отлично! Все ${items.length} верны!`;
+      scoreEl.classList.add('perfect');
+    }
+  }
+
+  initQuizzes();
+  document.addEventListener('astro:after-swap', initQuizzes);
+</script>
