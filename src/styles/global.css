@@ -518,19 +518,100 @@ a:hover {
 
 /* Mermaid diagrams */
 .mermaid-wrap {
-  display: flex;
-  justify-content: center;
+  position: relative;
   margin: 1.5rem 0;
-  padding: 1rem;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  overflow-x: auto;
+  overflow: hidden;
+}
+
+.mermaid-toolbar {
+  position: absolute;
+  z-index: 2;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow);
+}
+
+.mermaid-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.mermaid-zoom-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mermaid-zoom-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mermaid-viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mermaid-zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mermaid-zoom-level {
+  min-width: 3.2rem;
+  border-radius: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mermaid-viewport {
+  padding: 3rem 1rem 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+  user-select: none;
+}
+
+.mermaid-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.mermaid {
+  width: 100%;
+  margin-inline: auto;
+  transition: width 0.16s ease;
 }
 
 .mermaid-wrap svg {
-  max-width: 100%;
+  display: block;
+  width: 100%;
+  max-width: none !important;
   height: auto;
+  margin-inline: auto;
 }
 
 /* ===== Lesson navigation (prev/next) ===== */

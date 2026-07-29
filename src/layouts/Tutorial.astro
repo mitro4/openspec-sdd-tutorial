@@ -173,26 +173,170 @@ const desc =
     </script>
 
     <!-- Mermaid рендеринг на клиенте -->
-    <script is:inline type="module">
+    <script>
       function mermaidErrMsg() {
         const l = document.documentElement.getAttribute("data-lang") || "ru";
         return l === "en" ? "⚠️ Diagram render error" : "⚠️ Ошибка отрисовки диаграммы";
       }
 
+      function mermaidZoomLabels() {
+        const isEnglish =
+          document.documentElement.getAttribute("data-lang") === "en";
+        return isEnglish
+          ? {
+              toolbar: "Diagram zoom",
+              viewport: "Scrollable diagram. Drag with the mouse to pan.",
+              out: "Zoom out",
+              reset: "Reset zoom",
+              in: "Zoom in",
+            }
+          : {
+              toolbar: "Масштаб диаграммы",
+              viewport:
+                "Прокручиваемая диаграмма. Перетаскивайте мышью для навигации.",
+              out: "Уменьшить",
+              reset: "Сбросить масштаб",
+              in: "Увеличить",
+            };
+      }
+
+      function initMermaidPan(viewport: HTMLElement) {
+        let pointerId: number | null = null;
+        let startX = 0;
+        let startY = 0;
+        let startScrollLeft = 0;
+        let startScrollTop = 0;
+
+        const stopDragging = (event: PointerEvent) => {
+          if (pointerId !== event.pointerId) return;
+          if (viewport.hasPointerCapture(pointerId)) {
+            viewport.releasePointerCapture(pointerId);
+          }
+          pointerId = null;
+          viewport.classList.remove("is-dragging");
+        };
+
+        viewport.addEventListener("pointerdown", (event) => {
+          if (
+            event.pointerType !== "mouse" ||
+            event.button !== 0 ||
+            (event.target as Element).closest("a")
+          ) {
+            return;
+          }
+          if (
+            viewport.scrollWidth <= viewport.clientWidth &&
+            viewport.scrollHeight <= viewport.clientHeight
+          ) {
+            return;
+          }
+
+          event.preventDefault();
+          pointerId = event.pointerId;
+          startX = event.clientX;
+          startY = event.clientY;
+          startScrollLeft = viewport.scrollLeft;
+          startScrollTop = viewport.scrollTop;
+          viewport.setPointerCapture(pointerId);
+          viewport.classList.add("is-dragging");
+          viewport.focus({ preventScroll: true });
+        });
+
+        viewport.addEventListener("pointermove", (event) => {
+          if (pointerId !== event.pointerId) return;
+          event.preventDefault();
+          viewport.scrollLeft = startScrollLeft - (event.clientX - startX);
+          viewport.scrollTop = startScrollTop - (event.clientY - startY);
+        });
+        viewport.addEventListener("pointerup", stopDragging);
+        viewport.addEventListener("pointercancel", stopDragging);
+        viewport.addEventListener("lostpointercapture", stopDragging);
+        viewport.addEventListener("dragstart", (event) =>
+          event.preventDefault()
+        );
+      }
+
+      function initMermaidZoom(
+        wrap: HTMLElement,
+        viewport: HTMLElement,
+        container: HTMLElement
+      ) {
+        const labels = mermaidZoomLabels();
+        const toolbar = document.createElement("div");
+        toolbar.className = "mermaid-toolbar";
+        toolbar.setAttribute("role", "group");
+        toolbar.setAttribute("aria-label", labels.toolbar);
+
+        const zoomOut = document.createElement("button");
+        const zoomReset = document.createElement("button");
+        const zoomIn = document.createElement("button");
+        const buttons = [zoomOut, zoomReset, zoomIn];
+        buttons.forEach((button) => {
+          button.type = "button";
+          button.className = "mermaid-zoom-btn";
+        });
+
+        zoomOut.textContent = "−";
+        zoomOut.title = labels.out;
+        zoomOut.setAttribute("aria-label", labels.out);
+        zoomReset.classList.add("mermaid-zoom-level");
+        zoomReset.title = labels.reset;
+        zoomReset.setAttribute("aria-label", labels.reset);
+        zoomIn.textContent = "+";
+        zoomIn.title = labels.in;
+        zoomIn.setAttribute("aria-label", labels.in);
+        toolbar.append(zoomOut, zoomReset, zoomIn);
+        wrap.prepend(toolbar);
+
+        const minZoom = 0.75;
+        const maxZoom = 3;
+        const zoomStep = 0.25;
+        let zoom = 1;
+
+        const setZoom = (nextZoom: number) => {
+          const previousWidth = container.getBoundingClientRect().width;
+          zoom = Math.min(maxZoom, Math.max(minZoom, nextZoom));
+          container.style.width = `${zoom * 100}%`;
+          zoomReset.textContent = `${Math.round(zoom * 100)}%`;
+          zoomOut.disabled = zoom === minZoom;
+          zoomIn.disabled = zoom === maxZoom;
+
+          requestAnimationFrame(() => {
+            const widthDelta =
+              container.getBoundingClientRect().width - previousWidth;
+            viewport.scrollLeft += widthDelta / 2;
+          });
+        };
+
+        zoomOut.addEventListener("click", () => setZoom(zoom - zoomStep));
+        zoomReset.addEventListener("click", () => setZoom(1));
+        zoomIn.addEventListener("click", () => setZoom(zoom + zoomStep));
+        viewport.addEventListener(
+          "wheel",
+          (event) => {
+            if (!event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            setZoom(zoom + (event.deltaY < 0 ? zoomStep : -zoomStep));
+          },
+          { passive: false }
+        );
+
+        initMermaidPan(viewport);
+        setZoom(1);
+      }
+
       async function renderMermaid() {
         const blocks = document.querySelectorAll<HTMLElement>(
-          'pre code.language-mermaid'
+          'pre[data-language="mermaid"] > code, pre code.language-mermaid'
         );
         if (blocks.length === 0) return;
 
+        const { default: mermaid } = await import("mermaid");
         const isDark =
           document.documentElement.getAttribute("data-theme") === "dark" ||
           (document.documentElement.getAttribute("data-theme") === null &&
             window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-        const mermaid = (
-          await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")
-        ).default;
         mermaid.initialize({
           startOnLoad: false,
           theme: isDark ? "dark" : "default",
@@ -200,23 +344,34 @@ const desc =
           flowchart: { curve: "basis" },
         });
 
-        blocks.forEach(async (block) => {
-          const source = block.textContent || "";
-          const pre = block.closest("pre");
-          if (!pre) return;
-          const wrap = document.createElement("div");
-          wrap.className = "mermaid-wrap";
-          const container = document.createElement("div");
-          container.className = "mermaid";
-          container.textContent = source;
-          wrap.appendChild(container);
-          pre.replaceWith(wrap);
-          try {
-            await mermaid.run({ nodes: [container] });
-          } catch {
-            container.textContent = mermaidErrMsg();
-          }
-        });
+        await Promise.all(
+          Array.from(blocks, async (block) => {
+            const source = block.textContent || "";
+            const pre = block.closest("pre");
+            if (!pre) return;
+            const wrap = document.createElement("div");
+            wrap.className = "mermaid-wrap";
+            const viewport = document.createElement("div");
+            viewport.className = "mermaid-viewport";
+            viewport.tabIndex = 0;
+            viewport.setAttribute(
+              "aria-label",
+              mermaidZoomLabels().viewport
+            );
+            const container = document.createElement("div");
+            container.className = "mermaid";
+            container.textContent = source;
+            viewport.appendChild(container);
+            wrap.appendChild(viewport);
+            pre.replaceWith(wrap);
+            try {
+              await mermaid.run({ nodes: [container] });
+              initMermaidZoom(wrap, viewport, container);
+            } catch {
+              container.textContent = mermaidErrMsg();
+            }
+          })
+        );
       }
 
       renderMermaid();
