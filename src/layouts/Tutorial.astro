@@ -112,6 +112,7 @@ const desc =
         document.documentElement.setAttribute("data-theme", theme);
         const icon = document.querySelector<HTMLElement>("[data-theme-icon]");
         if (icon) icon.textContent = theme === "dark" ? "☀️" : "🌙";
+        document.dispatchEvent(new CustomEvent("openspec:theme-change"));
       }
 
       function initTheme() {
@@ -185,20 +186,27 @@ const desc =
         return isEnglish
           ? {
               toolbar: "Diagram zoom",
-              viewport: "Scrollable diagram. Drag with the mouse to pan.",
+              viewport:
+                "Diagram. When zoomed, drag with the mouse to pan.",
               out: "Zoom out",
               reset: "Reset zoom",
               in: "Zoom in",
+              resetAt: (percent: number) =>
+                `Reset zoom. Current zoom: ${percent}%.`,
             }
           : {
               toolbar: "Масштаб диаграммы",
               viewport:
-                "Прокручиваемая диаграмма. Перетаскивайте мышью для навигации.",
+                "Диаграмма. После увеличения перетаскивайте мышью для навигации.",
               out: "Уменьшить",
               reset: "Сбросить масштаб",
               in: "Увеличить",
+              resetAt: (percent: number) =>
+                `Сбросить масштаб. Текущий масштаб: ${percent}%.`,
             };
       }
+
+      const mermaidViewerCleanup = new WeakMap<HTMLElement, () => void>();
 
       function initMermaidPan(viewport: HTMLElement) {
         let pointerId: number | null = null;
@@ -254,6 +262,23 @@ const desc =
         viewport.addEventListener("dragstart", (event) =>
           event.preventDefault()
         );
+
+        const updatePannable = () => {
+          const isPannable =
+            viewport.scrollWidth > viewport.clientWidth ||
+            viewport.scrollHeight > viewport.clientHeight;
+          viewport.classList.toggle("is-pannable", isPannable);
+        };
+        const resizeObserver = new ResizeObserver(updatePannable);
+        resizeObserver.observe(viewport);
+        const container = viewport.querySelector<HTMLElement>(".mermaid");
+        if (container) resizeObserver.observe(container);
+        requestAnimationFrame(updatePannable);
+
+        return {
+          updatePannable,
+          destroy: () => resizeObserver.disconnect(),
+        };
       }
 
       function initMermaidZoom(
@@ -281,7 +306,7 @@ const desc =
         zoomOut.setAttribute("aria-label", labels.out);
         zoomReset.classList.add("mermaid-zoom-level");
         zoomReset.title = labels.reset;
-        zoomReset.setAttribute("aria-label", labels.reset);
+        zoomReset.setAttribute("aria-live", "polite");
         zoomIn.textContent = "+";
         zoomIn.title = labels.in;
         zoomIn.setAttribute("aria-label", labels.in);
@@ -291,21 +316,28 @@ const desc =
         const minZoom = 0.75;
         const maxZoom = 3;
         const zoomStep = 0.25;
-        let zoom = 1;
+        let zoom = Number(wrap.dataset.mermaidZoom) || 1;
+        const { updatePannable, destroy } = initMermaidPan(viewport);
 
         const setZoom = (nextZoom: number) => {
           const previousWidth = container.getBoundingClientRect().width;
+          const viewportCenter =
+            viewport.scrollLeft + viewport.clientWidth / 2;
+          const centerRatio =
+            previousWidth > 0 ? viewportCenter / previousWidth : 0.5;
           zoom = Math.min(maxZoom, Math.max(minZoom, nextZoom));
+          wrap.dataset.mermaidZoom = String(zoom);
           container.style.width = `${zoom * 100}%`;
-          zoomReset.textContent = `${Math.round(zoom * 100)}%`;
+          const nextWidth = container.getBoundingClientRect().width;
+          viewport.scrollLeft =
+            centerRatio * nextWidth - viewport.clientWidth / 2;
+          const percent = Math.round(zoom * 100);
+          zoomReset.textContent = `${percent}%`;
+          zoomReset.setAttribute("aria-label", labels.resetAt(percent));
           zoomOut.disabled = zoom === minZoom;
           zoomIn.disabled = zoom === maxZoom;
 
-          requestAnimationFrame(() => {
-            const widthDelta =
-              container.getBoundingClientRect().width - previousWidth;
-            viewport.scrollLeft += widthDelta / 2;
-          });
+          requestAnimationFrame(updatePannable);
         };
 
         zoomOut.addEventListener("click", () => setZoom(zoom - zoomStep));
@@ -321,15 +353,20 @@ const desc =
           { passive: false }
         );
 
-        initMermaidPan(viewport);
-        setZoom(1);
+        setZoom(zoom);
+        return destroy;
       }
 
-      async function renderMermaid() {
+      async function renderMermaid(force = false) {
         const blocks = document.querySelectorAll<HTMLElement>(
           'pre[data-language="mermaid"] > code, pre code.language-mermaid'
         );
-        if (blocks.length === 0) return;
+        const existingWraps = force
+          ? document.querySelectorAll<HTMLElement>(
+              ".mermaid-wrap[data-mermaid-source]"
+            )
+          : [];
+        if (blocks.length === 0 && existingWraps.length === 0) return;
 
         const { default: mermaid } = await import("mermaid");
         const isDark =
@@ -344,38 +381,67 @@ const desc =
           flowchart: { curve: "basis" },
         });
 
-        await Promise.all(
-          Array.from(blocks, async (block) => {
-            const source = block.textContent || "";
-            const pre = block.closest("pre");
-            if (!pre) return;
-            const wrap = document.createElement("div");
-            wrap.className = "mermaid-wrap";
-            const viewport = document.createElement("div");
-            viewport.className = "mermaid-viewport";
-            viewport.tabIndex = 0;
-            viewport.setAttribute(
-              "aria-label",
-              mermaidZoomLabels().viewport
+        const renderViewer = async (wrap: HTMLElement, source: string) => {
+          mermaidViewerCleanup.get(wrap)?.();
+          mermaidViewerCleanup.delete(wrap);
+          wrap.dataset.mermaidSource = source;
+          wrap.replaceChildren();
+          const viewport = document.createElement("div");
+          viewport.className = "mermaid-viewport";
+          viewport.tabIndex = 0;
+          viewport.setAttribute(
+            "aria-label",
+            mermaidZoomLabels().viewport
+          );
+          const container = document.createElement("div");
+          container.className = "mermaid";
+          container.textContent = source;
+          viewport.appendChild(container);
+          wrap.appendChild(viewport);
+          try {
+            await mermaid.run({ nodes: [container] });
+            mermaidViewerCleanup.set(
+              wrap,
+              initMermaidZoom(wrap, viewport, container)
             );
-            const container = document.createElement("div");
-            container.className = "mermaid";
-            container.textContent = source;
-            viewport.appendChild(container);
-            wrap.appendChild(viewport);
-            pre.replaceWith(wrap);
-            try {
-              await mermaid.run({ nodes: [container] });
-              initMermaidZoom(wrap, viewport, container);
-            } catch {
-              container.textContent = mermaidErrMsg();
-            }
-          })
+          } catch {
+            container.textContent = mermaidErrMsg();
+          }
+        };
+
+        const newViewers = Array.from(blocks).flatMap((block) => {
+          const pre = block.closest("pre");
+          if (!pre) return [];
+          const wrap = document.createElement("div");
+          wrap.className = "mermaid-wrap";
+          pre.replaceWith(wrap);
+          return [{ wrap, source: block.textContent || "" }];
+        });
+        const refreshedViewers = Array.from(existingWraps).map((wrap) => ({
+          wrap,
+          source: wrap.dataset.mermaidSource || "",
+        }));
+        await Promise.all(
+          [...newViewers, ...refreshedViewers].map(({ wrap, source }) =>
+            renderViewer(wrap, source)
+          )
         );
       }
 
-      renderMermaid();
-      document.addEventListener("astro:after-swap", renderMermaid);
+      let mermaidRenderQueue = Promise.resolve();
+      function scheduleMermaidRender(force = false) {
+        mermaidRenderQueue = mermaidRenderQueue
+          .then(() => renderMermaid(force))
+          .catch((error) => console.error("Mermaid render failed", error));
+      }
+
+      scheduleMermaidRender();
+      document.addEventListener("astro:after-swap", () =>
+        scheduleMermaidRender()
+      );
+      document.addEventListener("openspec:theme-change", () =>
+        scheduleMermaidRender(true)
+      );
     </script>
   </body>
 </html>

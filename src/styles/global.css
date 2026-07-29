@@ -592,6 +592,9 @@ a:hover {
   padding: 3rem 1rem 1rem;
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+.mermaid-viewport.is-pannable {
   cursor: grab;
   user-select: none;
 }
@@ -603,7 +606,6 @@ a:hover {
 .mermaid {
   width: 100%;
   margin-inline: auto;
-  transition: width 0.16s ease;
 }
 
 .mermaid-wrap svg {
