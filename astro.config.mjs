@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
-// Mermaid-диаграммы рендерятся на клиенте (через CDN-импорт в layout),
-// чтобы избежать тяжёлых browser-зависимостей при сборке.
+// Mermaid-диаграммы рендерятся на клиенте и загружаются лениво только
+// на страницах, содержащих Mermaid-блоки.
 //
 // SITE_URL и BASE_URL нужны для GitHub Pages:
 //  - локально: site=http://localhost:4321, base=/
